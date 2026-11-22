@@ -20,11 +20,16 @@ git commit -m "תיאור השינוי"
 git push origin main
 ```
 
-## העלאת פונקציות השרת (מ-Google Cloud Shell)
+## העלאת פונקציות השרת וכללי האבטחה (מהמחשב, Firebase CLI)
+פעם ראשונה במחשב חדש:
 ```
-git clone https://github.com/eliranshmilo-arch/birthday-reminder-app.git
-cd birthday-reminder-app
+npm install -g firebase-tools
+firebase login
 cp functions/.env.example functions/.env   # ולמלא
 cd functions && npm install && cd ..
+```
+בכל עדכון:
+```
+node --check functions/index.js
 firebase deploy --only functions,database
 ```
