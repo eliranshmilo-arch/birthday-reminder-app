@@ -33,6 +33,8 @@
         "notifyHour": {
           ".validate": "newData.isNumber() && (newData.val() === 7 || newData.val() === 8)"
         },
+        "notifyFriday": { ".validate": "newData.isBoolean()" },
+        "notifySaturday": { ".validate": "newData.isBoolean()" },
         "status": {
           ".validate": "newData.isString() && ((root.child('admins').child(auth.uid).val() === true && (newData.val() === 'pending' || newData.val() === 'approved' || newData.val() === 'rejected')) || (!data.exists() && newData.val() === 'pending') || data.val() === newData.val())"
         }

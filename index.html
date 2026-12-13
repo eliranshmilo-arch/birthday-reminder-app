@@ -300,6 +300,20 @@
                             <option value="8">☀️ 08:00 בבוקר</option>
                         </select>
                     </div>
+                    <div class="input-group">
+                        <label>לקבל תזכורת גם בימי שישי?</label>
+                        <select id="set-friday">
+                            <option value="no">🚫 לא – ימי ההולדת של שישי יגיעו בתזכורת של חמישי</option>
+                            <option value="yes">✅ כן – לקבל תזכורת גם ביום שישי</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>לקבל תזכורת גם בשבת?</label>
+                        <select id="set-saturday">
+                            <option value="no">🚫 לא – ימי ההולדת של שבת יגיעו בתזכורת הקודמת</option>
+                            <option value="yes">✅ כן – לקבל תזכורת גם בשבת</option>
+                        </select>
+                    </div>
                     <button class="btn btn-success" onclick="saveProfile()">💾 שמור פרטים</button>
                 </div>
 
@@ -526,7 +540,7 @@
                 if (!snap.exists()) {
                     const p = pendingSignup || {};
                     await profileRef.set({
-                        email: currentUser.email, name: p.name || '', phone: '', channel: 'push', notifyHour: 8,
+                        email: currentUser.email, name: p.name || '', phone: '', channel: 'push', notifyHour: 8, notifyFriday: false, notifySaturday: false,
                         status: 'pending', createdAt: firebase.database.ServerValue.TIMESTAMP
                     });
                 }
@@ -543,6 +557,8 @@
                     document.getElementById('set-phone').value = profile.phone || '';
                     document.getElementById('set-channel').value = profile.channel || 'push';
                     document.getElementById('set-hour').value = String(profile.notifyHour === 7 ? 7 : 8);
+                    document.getElementById('set-friday').value = profile.notifyFriday === true ? 'yes' : 'no';
+                    document.getElementById('set-saturday').value = profile.notifySaturday === true ? 'yes' : 'no';
                     profileLoaded = true;
                 }
                 updatePushStatus();
@@ -930,8 +946,10 @@
             const phone = document.getElementById('set-phone').value.trim();
             const channel = document.getElementById('set-channel').value;
             const notifyHour = Number(document.getElementById('set-hour').value) === 7 ? 7 : 8;
+            const notifyFriday = document.getElementById('set-friday').value === 'yes';
+            const notifySaturday = document.getElementById('set-saturday').value === 'yes';
             if (channel === 'whatsapp' && !normalizePhone(phone)) return showAlert('כדי לקבל וואטסאפ יש להזין מספר טלפון תקין.');
-            profileRef.update({ name, phone, channel, notifyHour })
+            profileRef.update({ name, phone, channel, notifyHour, notifyFriday, notifySaturday })
                 .then(() => showAlert('✅ הפרטים נשמרו'))
                 .catch(err => showAlert('שגיאה בשמירה: ' + err.message));
         }
