@@ -1,6 +1,6 @@
 /**
  * פונקציות השרת של אפליקציית תזכורת ימי הולדת
- *  - dailyBirthdayAlerts: רצה כל יום ב-07:00 וב-08:00 שעון ישראל ושולחת לכל מנהל בשעה שבחר
+ *  - dailyBirthdayAlerts: רצה כל יום ב-07:00 וב-08:00 שעון ישראל ושולחת לכל מנהל בשעה שבחר (שישי/שבת לפי ההגדרות שלו)
  *  - sendTestNotification: כפתור "שלח התראת בדיקה" מתוך האפליקציה
  *  - onManagerStatusChange: התראה לאדמין על הרשמה חדשה, ולמנהל כשאושר
  */
@@ -64,13 +64,29 @@ function isBirthdayOn(emp, date) {
   return day === date.d && month === date.m;
 }
 
-// ביום חמישי שולחים גם על שישי ושבת. בשישי ושבת לא שולחים.
-function targetDays(today) {
-  if (today.weekday === 'Fri' || today.weekday === 'Sat') return [];
-  if (today.weekday === 'Thu') {
-    return [{ offset: 0, label: 'היום' }, { offset: 1, label: 'שישי' }, { offset: 2, label: 'שבת' }];
+// ימי השבוע (לפי getUTCDay) ושמות שישי/שבת להצגה בהודעה
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKEND_LABEL = { Fri: 'שישי', Sat: 'שבת' };
+const weekdayOf = (date) => DOW[new Date(Date.UTC(date.y, date.m - 1, date.d)).getUTCDay()];
+
+// האם המנהל מקבל התראה ביום הזה. א'–ה' תמיד; שישי ושבת רק אם הפעיל בהגדרות
+function sendsOn(manager, weekday) {
+  if (weekday === 'Fri') return manager.notifyFriday === true;
+  if (weekday === 'Sat') return manager.notifySaturday === true;
+  return true;
+}
+
+// על אילו ימים לשלוח היום: היום עצמו, ועוד שישי/שבת שמיד אחריו שבהם המנהל לא מקבל התראה.
+// ברירת מחדל (שניהם כבויים): חמישי מכסה גם שישי ושבת, ובשישי ושבת לא שולחים.
+function targetDays(today, manager) {
+  if (!sendsOn(manager, today.weekday)) return [];
+  const targets = [{ offset: 0, label: 'היום' }];
+  for (let k = 1; k <= 2; k++) {
+    const wd = weekdayOf(addDays(today, k));
+    if (!WEEKEND_LABEL[wd] || sendsOn(manager, wd)) break;
+    targets.push({ offset: k, label: WEEKEND_LABEL[wd] });
   }
-  return [{ offset: 0, label: 'היום' }];
+  return targets;
 }
 
 function collectBirthdays(employees, today, targets) {
@@ -195,22 +211,10 @@ exports.dailyBirthdayAlerts = onSchedule({ schedule: '0 7,8 * * *', timeZone: TZ
     logger.warn(`ריצה בשעה לא צפויה (${today.hour}) – מדלג`);
     return;
   }
-  const targets = targetDays(today);
-  if (!targets.length) {
-    logger.info('סוף שבוע – לא נשלחות התראות');
-    return;
-  }
-
   const [empSnap, mgrSnap, adminSnap] = await Promise.all([
     db.ref('employees').get(), db.ref('managers').get(), db.ref('admins').get(),
   ]);
-  const groups = collectBirthdays(empSnap.val(), today, targets);
-  if (!groups.length) {
-    logger.info('אין ימי הולדת היום');
-    return;
-  }
-
-  const { title, body } = buildMessage(groups);
+  const employees = empSnap.val();
   const dayKey = `${today.y}-${pad(today.m)}-${pad(today.d)}`;
   const log = (await db.ref(`sentLog/${dayKey}`).get()).val() || {};
   const managers = mgrSnap.val() || {};
@@ -221,6 +225,11 @@ exports.dailyBirthdayAlerts = onSchedule({ schedule: '0 7,8 * * *', timeZone: TZ
     if (!allowed) continue; // רק מנהלים מאושרים
     if (managerHour(manager) !== today.hour) continue; // לא השעה שהמנהל בחר
     if (log[uid] && log[uid].ok) continue; // כבר נשלח היום
+    const targets = targetDays(today, manager);
+    if (!targets.length) continue; // שישי/שבת שהמנהל לא הפעיל
+    const groups = collectBirthdays(employees, today, targets);
+    if (!groups.length) continue; // אין ימי הולדת בימים שהמנהל מקבל עליהם היום
+    const { title, body } = buildMessage(groups);
     const result = await notifyManager(uid, manager, title, body);
     await db.ref(`sentLog/${dayKey}/${uid}`).set({
       ok: result.ok,

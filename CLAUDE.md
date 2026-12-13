@@ -24,12 +24,12 @@
 
 ## מבנה הנתונים
 - `employees/{id}` – name, day, month, department, phone, updatedAt, updatedBy (בלי שנת לידה)
-- `managers/{uid}` – name, email, phone, channel (`push`/`whatsapp`), alertHour (7/8), status (`pending`/`approved`/`rejected`), fcmTokens/{token}: {label, at}
+- `managers/{uid}` – name, email, phone, channel (`push`/`whatsapp`), notifyHour (7/8), notifyFriday, notifySaturday (true/false, ברירת מחדל false), status (`pending`/`approved`/`rejected`), fcmTokens/{token}: {label, at}
 - `admins/{uid}: true` – נקבע רק מהטרמינל: `firebase database:set /admins/<UID> --data true`
 - `sentLog/{YYYY-MM-DD}/{uid}` – מונע שליחה כפולה באותו יום
 
 ## לוגיקה חשובה
-- בשישי ובשבת לא נשלחות התראות; בחמישי נשלחת תזכורת גם על שישי ושבת.
+- שישי ושבת: כל מנהל בוחר בהגדרות אם לקבל בהם התראה (`notifyFriday`/`notifySaturday`). יום שכבוי נכלל בתזכורת הקודמת: ברירת מחדל – חמישי מכסה גם שישי ושבת; שישי פעיל ושבת כבויה – שישי מכסה גם שבת.
 - 29 בפברואר בשנה לא מעוברת → 28 בפברואר.
 - נשלח רק למנהלים מאושרים או לאדמינים, בשעה שבחרו (ברירת מחדל 08:00).
 - ערוץ מועדף קודם, ואם נכשל – הערוץ השני.
