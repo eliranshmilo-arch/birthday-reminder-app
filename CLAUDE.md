@@ -20,7 +20,8 @@
 | `manifest.json`, `icon.png` | התקנה למסך הבית |
 | `database.rules.json` | כללי אבטחה |
 | `functions/index.js` | `dailyBirthdayAlerts` (07:00 ו-08:00 שעון ישראל), `sendTestNotification`, `onManagerStatusChange` |
-| `functions/.env` | APP_URL ופרטי וואטסאפ. **לעולם לא לעלות לגיטהאב** (נמצא ב-.gitignore) |
+| `functions/.env` | APP_URL ופרטי וואטסאפ. **לעולם לא לעלות לגיטהאב** (נמצא ב-.gitignore). ב-deploy האוטומטי נבנה מ-secrets |
+| `.github/workflows/firebase-deploy.yml` | deploy אוטומטי של functions ו-database בכל push ל-main |
 
 ## מבנה הנתונים
 - `employees/{id}` – name, day, month, department, phone, updatedAt, updatedBy (בלי שנת לידה)
@@ -43,7 +44,8 @@
    git commit -m "<תיאור>"
    git push origin main
    ```
-3. שרת וכללי אבטחה (functions/, database.rules.json):
+3. שרת וכללי אבטחה (functions/, database.rules.json): עולים אוטומטית אחרי push ל-main דרך GitHub Actions
+   (`.github/workflows/firebase-deploy.yml`, secret `FIREBASE_SERVICE_ACCOUNT`). אפשר גם ידנית מהמחשב:
    ```
    firebase deploy --only functions,database
    ```
